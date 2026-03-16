@@ -1,0 +1,218 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>MBQUIZ — La Motherboard</title>
+<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;500;600;700&family=Bebas+Neue&display=swap" rel="stylesheet">
+<style>
+*{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent}
+:root{
+  --c1:#00E5FF;--c2:#FF3CAC;--c3:#784BA0;--c4:#2B86C5;
+  --bg:#05050D;--card:#0D0D1F;--card2:#12122A;
+  --border:rgba(0,229,255,.15);--border2:rgba(0,229,255,.3);
+  --t:#F0F0FF;--mu:#5A5A8A;
+  --ok:#00FFA3;--er:#FF4565;--w:#FFB800;
+}
+html,body{height:100%;font-family:'Space Grotesk',sans-serif;background:var(--bg);color:var(--t);overflow-x:hidden}
+#bg-canvas{position:fixed;inset:0;z-index:0;pointer-events:none}
+.grid-bg{position:fixed;inset:0;z-index:0;pointer-events:none;background-image:linear-gradient(rgba(0,229,255,.03) 1px,transparent 1px),linear-gradient(90deg,rgba(0,229,255,.03) 1px,transparent 1px);background-size:40px 40px}
+.glow-orb{position:fixed;border-radius:50%;filter:blur(120px);pointer-events:none;z-index:0}
+.orb1{width:500px;height:500px;background:rgba(0,229,255,.06);top:-100px;right:-100px}
+.orb2{width:400px;height:400px;background:rgba(255,60,172,.05);bottom:-100px;left:-50px}
+.scr{display:none;min-height:100vh;position:relative;z-index:1;align-items:center;justify-content:center;flex-direction:column;padding:20px 16px}
+.scr.on{display:flex;animation:fadeUp .5s cubic-bezier(.2,0,.2,1) both}
+@keyframes fadeUp{from{opacity:0;transform:translateY(24px)}to{opacity:1;transform:translateY(0)}}
+@keyframes pulse{0%,100%{opacity:1}50%{opacity:.5}}
+@keyframes pop{0%{transform:scale(.9)}50%{transform:scale(1.05)}100%{transform:scale(1)}}
+@keyframes countUp{from{opacity:0;transform:scale(.5)}to{opacity:1;transform:scale(1)}}
+.home-inner{width:100%;max-width:460px;text-align:center}
+.chip{display:inline-flex;align-items:center;gap:8px;border:1px solid var(--border2);border-radius:6px;padding:5px 14px;font-size:11px;letter-spacing:3px;text-transform:uppercase;color:var(--c1);margin-bottom:32px;background:rgba(0,229,255,.05)}
+.chip-dot{width:6px;height:6px;border-radius:50%;background:var(--c1);animation:pulse 1.5s infinite}
+.home-title{font-family:'Bebas Neue',sans-serif;font-size:clamp(64px,16vw,96px);line-height:.95;letter-spacing:2px;margin-bottom:4px;background:linear-gradient(135deg,#fff 0%,var(--c1) 50%,var(--c2) 100%);-webkit-background-clip:text;-webkit-text-fill-color:transparent;background-clip:text}
+.home-sub{font-size:13px;color:var(--mu);letter-spacing:4px;text-transform:uppercase;margin-bottom:40px}
+.home-desc{font-size:14px;color:#8888AA;line-height:1.8;margin-bottom:48px;max-width:340px;margin-left:auto;margin-right:auto}
+.name-field{width:100%;background:var(--card2);border:1.5px solid var(--border);border-radius:14px;padding:16px 20px;font-size:16px;color:var(--t);font-family:'Space Grotesk',sans-serif;outline:none;transition:all .2s;margin-bottom:12px}
+.name-field:focus{border-color:var(--c1);box-shadow:0 0 0 3px rgba(0,229,255,.08)}
+.name-field::placeholder{color:var(--mu)}
+.btn-start{width:100%;background:linear-gradient(135deg,var(--c1),var(--c4));color:#05050D;border:none;border-radius:14px;padding:17px;font-size:15px;font-weight:700;font-family:'Space Grotesk',sans-serif;letter-spacing:.5px;cursor:pointer;transition:all .25s;position:relative;overflow:hidden}
+.btn-start::before{content:'';position:absolute;inset:0;background:linear-gradient(135deg,var(--c2),var(--c3));opacity:0;transition:opacity .3s}
+.btn-start:hover::before{opacity:1}
+.btn-start:hover{transform:translateY(-2px);box-shadow:0 12px 40px rgba(0,229,255,.3)}
+.btn-start:disabled{opacity:.35;transform:none;box-shadow:none;cursor:default}
+.btn-start span{position:relative;z-index:1}
+.pills{display:flex;gap:10px;justify-content:center;margin-top:28px;flex-wrap:wrap}
+.pill{background:var(--card2);border:1px solid var(--border);border-radius:30px;padding:6px 16px;font-size:12px;color:var(--mu);display:flex;align-items:center;gap:6px}
+.pill b{color:var(--c1)}
+.quiz-inner{width:100%;max-width:680px}
+.qbar{display:flex;align-items:center;justify-content:space-between;margin-bottom:16px;gap:12px;flex-wrap:wrap}
+.q-tag{font-size:12px;color:var(--mu)}
+.q-tag b{color:var(--t);font-size:14px}
+.pts-pill{background:linear-gradient(135deg,rgba(0,229,255,.1),rgba(120,75,160,.1));border:1px solid var(--border2);border-radius:30px;padding:5px 18px;font-size:13px;font-weight:700;color:var(--c1)}
+.prog{height:3px;background:var(--card2);border-radius:2px;margin-bottom:16px;overflow:hidden}
+.prog-fill{height:100%;background:linear-gradient(90deg,var(--c4),var(--c1));border-radius:2px;transition:width .6s cubic-bezier(.4,0,.2,1)}
+.timer-row{display:flex;align-items:center;justify-content:space-between;margin-bottom:20px}
+.timer-lbl{font-size:11px;letter-spacing:2px;text-transform:uppercase;color:var(--mu)}
+.timer-num{font-family:'Bebas Neue',sans-serif;font-size:22px;letter-spacing:1px;transition:color .3s}
+.timer-track{flex:1;height:4px;background:var(--card2);border-radius:2px;margin:0 14px;overflow:hidden}
+.timer-fill{height:100%;border-radius:2px;transition:width 1s linear,background .4s}
+.qcard{background:var(--card);border:1px solid var(--border);border-radius:20px;padding:36px;box-shadow:0 20px 60px rgba(0,0,0,.6),inset 0 1px 0 rgba(255,255,255,.04)}
+@media(max-width:500px){.qcard{padding:22px 18px}}
+.q-num{font-size:11px;letter-spacing:3px;text-transform:uppercase;color:rgba(0,229,255,.4);margin-bottom:14px;font-weight:600}
+.q-text{font-size:clamp(17px,2.8vw,22px);font-weight:600;line-height:1.55;margin-bottom:28px;color:#E8E8FF}
+.opts{display:flex;flex-direction:column;gap:8px}
+.opt{display:flex;align-items:center;gap:14px;background:rgba(255,255,255,.03);border:1.5px solid rgba(255,255,255,.07);border-radius:12px;padding:14px 18px;cursor:pointer;transition:all .18s;font-size:14px;color:#C0C0E0;text-align:left;width:100%;font-family:'Space Grotesk',sans-serif;line-height:1.4;position:relative;overflow:hidden}
+.opt::before{content:'';position:absolute;inset:0;background:linear-gradient(135deg,rgba(0,229,255,.06),transparent);opacity:0;transition:opacity .2s}
+.opt:hover:not(:disabled)::before{opacity:1}
+.opt:hover:not(:disabled){border-color:rgba(0,229,255,.35);color:var(--t);transform:translateX(4px)}
+.opt:disabled{cursor:default}
+.opt-ltr{width:30px;height:30px;border-radius:8px;background:rgba(255,255,255,.05);border:1px solid rgba(255,255,255,.1);display:flex;align-items:center;justify-content:center;font-size:13px;font-weight:700;color:var(--mu);flex-shrink:0;transition:all .18s;font-family:'Bebas Neue',sans-serif;letter-spacing:1px}
+.opt.ok{background:rgba(0,255,163,.06);border-color:var(--ok);color:#C0FFE8}
+.opt.ok .opt-ltr{background:var(--ok);color:#05050D;border-color:var(--ok)}
+.opt.er{background:rgba(255,69,101,.06);border-color:var(--er);color:#FFD0D8}
+.opt.er .opt-ltr{background:var(--er);color:#fff;border-color:var(--er)}
+.fb{margin-top:16px;padding:14px 18px;border-radius:12px;font-size:13px;line-height:1.65;display:none}
+.fb.on{display:block;animation:fadeUp .3s ease both}
+.fb-ok{background:rgba(0,255,163,.06);border:1px solid rgba(0,255,163,.2);color:#9FFFDA}
+.fb-er{background:rgba(255,69,101,.06);border:1px solid rgba(255,69,101,.2);color:#FFBBC6}
+.fb-label{font-size:10px;letter-spacing:2.5px;text-transform:uppercase;font-weight:700;margin-bottom:5px;display:flex;align-items:center;gap:8px}
+.pts-pop{display:inline-block;background:rgba(0,229,255,.15);border:1px solid rgba(0,229,255,.3);color:var(--c1);border-radius:20px;padding:2px 12px;font-size:11px;font-weight:700;animation:pop .4s ease}
+.fb-ans{font-weight:600;margin-bottom:4px;color:var(--ok);font-size:13px}
+.next-row{display:none;justify-content:flex-end;margin-top:18px}
+.next-row.on{display:flex;animation:fadeUp .3s ease both}
+.btn-next{background:linear-gradient(135deg,var(--c1),var(--c4));color:#05050D;border:none;border-radius:11px;padding:12px 28px;font-size:14px;font-weight:700;cursor:pointer;transition:all .18s;font-family:'Space Grotesk',sans-serif}
+.btn-next:hover{transform:translateY(-1px);box-shadow:0 8px 24px rgba(0,229,255,.3)}
+.res-inner{width:100%;max-width:560px}
+.res-card{background:var(--card);border:1px solid var(--border);border-radius:22px;padding:48px 40px 40px;box-shadow:0 32px 80px rgba(0,0,0,.7);text-align:center}
+@media(max-width:500px){.res-card{padding:32px 18px 28px}}
+.res-icon{font-size:56px;line-height:1;margin-bottom:16px;display:block}
+.res-score{font-family:'Bebas Neue',sans-serif;font-size:88px;line-height:1;letter-spacing:2px;background:linear-gradient(135deg,#fff,var(--c1));-webkit-background-clip:text;-webkit-text-fill-color:transparent;background-clip:text;animation:countUp .6s cubic-bezier(.2,0,.2,1) both}
+.res-label{font-size:11px;letter-spacing:4px;text-transform:uppercase;color:var(--mu);margin:6px 0 20px}
+.nota-badge{display:inline-block;border-radius:40px;padding:8px 24px;font-size:16px;font-weight:700;margin-bottom:32px}
+.stats{display:flex;gap:10px;justify-content:center;flex-wrap:wrap;margin-bottom:28px}
+.stat{background:var(--card2);border:1px solid var(--border);border-radius:12px;padding:15px 18px;min-width:95px}
+.stat-v{font-family:'Bebas Neue',sans-serif;font-size:32px;letter-spacing:1px}
+.stat-l{font-size:10px;letter-spacing:2px;text-transform:uppercase;color:var(--mu);margin-top:2px}
+.lb-hdr{display:flex;align-items:center;justify-content:space-between;margin-bottom:12px}
+.lb-ttl{font-size:11px;letter-spacing:3px;text-transform:uppercase;color:var(--mu);display:flex;align-items:center;gap:8px}
+.lb-ttl::before{content:'';width:16px;height:2px;background:linear-gradient(90deg,var(--c1),var(--c2))}
+.btn-ref{background:none;border:1px solid var(--border);color:var(--mu);border-radius:6px;padding:3px 10px;font-size:11px;cursor:pointer;font-family:'Space Grotesk',sans-serif;transition:all .2s}
+.btn-ref:hover{border-color:var(--c1);color:var(--c1)}
+.lb-list{display:flex;flex-direction:column;gap:6px;margin-bottom:24px;max-height:240px;overflow-y:auto}
+.lb-list::-webkit-scrollbar{width:3px}
+.lb-list::-webkit-scrollbar-thumb{background:var(--c1);border-radius:2px}
+.lb-row{display:flex;align-items:center;gap:12px;background:var(--card2);border:1px solid var(--border);border-radius:10px;padding:10px 14px}
+.lb-row.me{border-color:rgba(0,229,255,.4);background:rgba(0,229,255,.05)}
+.lb-row.first{border-color:rgba(255,184,0,.4);background:rgba(255,184,0,.05)}
+.lb-pos{font-family:'Bebas Neue',sans-serif;font-size:16px;width:24px;text-align:center;flex-shrink:0}
+.lb-name{flex:1;font-size:13px;font-weight:600;text-align:left;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.lb-pts{font-family:'Bebas Neue',sans-serif;font-size:16px;color:var(--c1)}
+.lb-avg{font-size:11px;color:var(--mu);margin-left:4px}
+.me-tag{font-size:9px;background:var(--c1);color:#05050D;border-radius:3px;padding:1px 5px;font-weight:700;margin-left:5px;letter-spacing:1px}
+.lb-empty{color:var(--mu);font-size:13px;text-align:center;padding:20px}
+.res-btns{display:flex;gap:10px;justify-content:center;flex-wrap:wrap}
+.btn-again{background:linear-gradient(135deg,var(--c1),var(--c4));color:#05050D;border:none;border-radius:12px;padding:13px 30px;font-size:14px;font-weight:700;font-family:'Space Grotesk',sans-serif;cursor:pointer;transition:all .2s}
+.btn-again:hover{transform:translateY(-1px);box-shadow:0 8px 24px rgba(0,229,255,.3)}
+.btn-ghost{background:transparent;border:1.5px solid var(--border);color:var(--mu);border-radius:12px;padding:13px 24px;font-size:14px;font-family:'Space Grotesk',sans-serif;font-weight:600;cursor:pointer;transition:all .2s}
+.btn-ghost:hover{border-color:rgba(0,229,255,.4);color:var(--c1)}
+</style>
+</head>
+<body>
+<canvas id="bg-canvas"></canvas>
+<div class="grid-bg"></div>
+<div class="glow-orb orb1"></div>
+<div class="glow-orb orb2"></div>
+<div class="scr on" id="s-home">
+  <div class="home-inner">
+    <div class="chip"><span class="chip-dot"></span>Arquitectura de Computadoras</div>
+    <div class="home-title">MOTHER<br>BOARD</div>
+    <div class="home-sub">Quiz de la clase</div>
+    <p class="home-desc">Demuestra que sí pusiste atención. 10 preguntas, 20 segundos cada una. Tu nombre queda en el ranking.</p>
+    <input class="name-field" id="name-in" type="text" placeholder="¿Cómo te llamas?" maxlength="28" autocomplete="off">
+    <button class="btn-start" id="btn-go" onclick="startQuiz()" disabled><span>Entrar al quiz →</span></button>
+    <div class="pills">
+      <div class="pill"><b>10</b> preguntas</div>
+      <div class="pill"><b>20s</b> por pregunta</div>
+      <div class="pill"><b>100</b> pts máx</div>
+    </div>
+  </div>
+</div>
+<div class="scr" id="s-quiz">
+  <div class="quiz-inner">
+    <div class="qbar">
+      <div class="q-tag">Pregunta <b id="qnum">1</b> / 10</div>
+      <div class="pts-pill">⚡ <span id="pts-now">0</span> pts</div>
+    </div>
+    <div class="prog"><div class="prog-fill" id="prog" style="width:0%"></div></div>
+    <div class="timer-row">
+      <span class="timer-lbl">Tiempo</span>
+      <div class="timer-track"><div class="timer-fill" id="t-fill" style="width:100%"></div></div>
+      <span class="timer-num" id="t-num">20</span>
+    </div>
+    <div class="qcard">
+      <div class="q-num" id="q-lbl"></div>
+      <p class="q-text" id="q-txt"></p>
+      <div class="opts" id="opts"></div>
+      <div class="fb" id="fb">
+        <div class="fb-label" id="fb-lbl"></div>
+        <div class="fb-ans" id="fb-ans"></div>
+        <span id="fb-exp"></span>
+      </div>
+    </div>
+    <div class="next-row" id="nxt">
+      <button class="btn-next" id="btn-nxt" onclick="nextQ()">Siguiente →</button>
+    </div>
+  </div>
+</div>
+<div class="scr" id="s-res">
+  <div class="res-inner">
+    <div class="res-card">
+      <span class="res-icon" id="r-icon">🏆</span>
+      <div class="res-score" id="r-score">0</div>
+      <div class="res-label">puntos totales</div>
+      <div class="nota-badge" id="r-nota"></div>
+      <div class="stats">
+        <div class="stat"><div class="stat-v" id="s-ok" style="color:var(--ok)">0</div><div class="stat-l">Correctas</div></div>
+        <div class="stat"><div class="stat-v" id="s-er" style="color:var(--er)">0</div><div class="stat-l">Incorrectas</div></div>
+        <div class="stat"><div class="stat-v" id="s-t" style="color:var(--mu)">0s</div><div class="stat-l">Prom. resp.</div></div>
+      </div>
+      <div class="lb-hdr">
+        <div class="lb-ttl">Ranking de la clase</div>
+        <button class="btn-ref" onclick="loadRanking()">↻ Actualizar</button>
+      </div>
+      <div class="lb-list" id="lb"></div>
+      <div class="res-btns">
+        <button class="btn-again" onclick="playAgain()">Jugar de nuevo ↻</button>
+        <button class="btn-ghost" onclick="goHome()">Inicio</button>
+      </div>
+    </div>
+  </div>
+</div>
+<script>
+const KEY='$2a$10$.shZbBttWuglPm8HQeK5p.xd/X76mlYXhhL5mQ0/u/eujIY2oAl.u';
+const BIN='69b79bb9c3097a1dd52be264';
+(()=>{const cv=document.getElementById('bg-canvas'),cx=cv.getContext('2d');let W,H,nodes;const resize=()=>{W=cv.width=innerWidth;H=cv.height=innerHeight;nodes=Array.from({length:40},()=>({x:Math.random()*W,y:Math.random()*H,vx:(Math.random()-.5)*.18,vy:(Math.random()-.5)*.18,r:Math.random()*.8+.3}))};const draw=()=>{cx.clearRect(0,0,W,H);nodes.forEach(n=>{n.x+=n.vx;n.y+=n.vy;if(n.x<0)n.x=W;if(n.x>W)n.x=0;if(n.y<0)n.y=H;if(n.y>H)n.y=0;cx.beginPath();cx.arc(n.x,n.y,n.r,0,Math.PI*2);cx.fillStyle='rgba(0,229,255,.25)';cx.fill()});nodes.forEach((a,i)=>nodes.slice(i+1).forEach(b=>{const d=Math.hypot(a.x-b.x,a.y-b.y);if(d<90){cx.beginPath();cx.moveTo(a.x,a.y);cx.lineTo(b.x,b.y);cx.strokeStyle=`rgba(0,229,255,${.04*(1-d/90)})`;cx.lineWidth=.5;cx.stroke()}}));requestAnimationFrame(draw)};addEventListener('resize',resize);resize();draw();})();
+const QS=[{q:"¿Cuál es el nombre popular de la tarjeta madre?",o:["Motherboard","Procesador","Disco duro","Tarjeta de video"],a:0,e:"La tarjeta madre también se llama motherboard. Es la placa principal que conecta todo."},{q:"¿A qué sistema del cuerpo humano se compara la motherboard?",o:["Al sistema nervioso central","Al estómago","A los pulmones","A los músculos"],a:0,e:"Se describe como el sistema nervioso central porque conecta todos los componentes."},{q:"¿En qué parte de la motherboard va el procesador?",o:["En el socket CPU","En el slot DIMM","En el puerto SATA","En el chipset"],a:0,e:"El socket CPU es el zócalo especial diseñado para instalar el procesador."},{q:"¿Dónde se conectan los módulos de memoria RAM?",o:["Slots DIMM","Slots PCIe","Puertos SATA","Conector ATX"],a:0,e:"Los slots DIMM son las ranuras largas donde se insertan los módulos de RAM."},{q:"¿Qué hace el chipset dentro de la motherboard?",o:["Coordina la comunicación entre componentes","Almacena los archivos","Procesa gráficos","Regula el voltaje"],a:0,e:"El chipset gestiona el tráfico de datos entre CPU, RAM y periféricos."},{q:"¿Qué significa POST al encender el computador?",o:["Power On Self Test","Program On Start Type","Process Of System Test","Power Output Signal Test"],a:0,e:"POST = Power On Self Test. Verifica que todo el hardware funcione al encender."},{q:"¿Cuál es el factor de forma más común en PCs de escritorio?",o:["ATX","Mini-ITX","E-ATX","BTX"],a:0,e:"ATX es el estándar más usado desde 1995, con dimensiones de 305×244 mm."},{q:"¿Cuál es el factor de forma más pequeño de los vistos en clase?",o:["Mini-ITX","Micro-ATX","BTX","ATX"],a:0,e:"Mini-ITX mide solo 170×170 mm, es el más compacto y tiene 1 solo slot PCIe."},{q:"¿Qué reemplazó al BIOS tradicional en las placas modernas?",o:["UEFI","POST","VRM","ATX"],a:0,e:"El UEFI reemplazó al BIOS ofreciendo interfaz gráfica y soporte para discos grandes."},{q:"¿Qué tecnología de memoria manejan las motherboards más nuevas?",o:["DDR5","DDR2","SDRAM","DDR3"],a:0,e:"Las placas con chipsets Z790/X670 ya soportan DDR5, la generación más rápida."}];
+const L=['A','B','C','D'],TMAX=20;
+let pname='',cur=0,sc=0,ok=0,er=0,tv=TMAX,ti=null,ansd=false,ts=[],myE=null;
+const inp=document.getElementById('name-in');
+inp.addEventListener('input',e=>{document.getElementById('btn-go').disabled=e.target.value.trim().length<2});
+inp.addEventListener('keydown',e=>{if(e.key==='Enter'&&inp.value.trim().length>=2)startQuiz()});
+function show(id){document.querySelectorAll('.scr').forEach(s=>s.classList.remove('on'));document.getElementById(id).classList.add('on')}
+function startQuiz(){pname=inp.value.trim();if(pname.length<2)return;cur=sc=ok=er=0;ts=[];myE=null;document.getElementById('pts-now').textContent='0';show('s-quiz');renderQ()}
+function renderQ(){ansd=false;const q=QS[cur];const idxs=[0,1,2,3];for(let i=idxs.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[idxs[i],idxs[j]]=[idxs[j],idxs[i]]}const sh=idxs.map(i=>q.o[i]);const ca=idxs.indexOf(q.a);document.getElementById('qnum').textContent=cur+1;document.getElementById('prog').style.width=`${(cur/QS.length)*100}%`;document.getElementById('q-lbl').textContent=`Pregunta ${cur+1} de ${QS.length}`;document.getElementById('q-txt').textContent=q.q;document.getElementById('fb').className='fb';document.getElementById('fb-lbl').innerHTML='';document.getElementById('fb-ans').textContent='';document.getElementById('fb-exp').textContent='';document.getElementById('nxt').className='next-row';document.getElementById('btn-nxt').textContent=cur===QS.length-1?'Ver resultados →':'Siguiente →';const o=document.getElementById('opts');o.innerHTML='';sh.forEach((op,i)=>{const b=document.createElement('button');b.className='opt';b.innerHTML=`<span class="opt-ltr">${L[i]}</span>${op}`;b.onclick=()=>pick(i,ca,sh);o.appendChild(b)});clearInterval(ti);tv=TMAX;tick();ti=setInterval(()=>{tv--;tick();if(tv<=0){clearInterval(ti);tout(ca,sh)}},1000)}
+function tick(){document.getElementById('t-num').textContent=tv;const p=(tv/TMAX)*100,col=tv>TMAX*.5?'var(--c1)':tv>TMAX*.25?'var(--w)':'var(--er)';document.getElementById('t-fill').style.width=p+'%';document.getElementById('t-fill').style.background=col;document.getElementById('t-num').style.color=col}
+function tout(ca,sh){if(ansd)return;ansd=true;er++;ts.push(TMAX);document.querySelectorAll('.opt').forEach(b=>b.disabled=true);document.querySelectorAll('.opt')[ca].classList.add('ok');showFb('t',ca,sh);document.getElementById('nxt').className='next-row on'}
+function pick(i,ca,sh){if(ansd)return;ansd=true;clearInterval(ti);ts.push(TMAX-tv);const isOk=i===ca;const btns=document.querySelectorAll('.opt');btns.forEach(b=>b.disabled=true);btns[ca].classList.add('ok');if(!isOk){btns[i].classList.add('er');er++}else{const bonus=Math.round((tv/TMAX)*10);sc+=bonus;ok++;document.getElementById('pts-now').textContent=sc}showFb(isOk?'ok':'er',ca,sh);document.getElementById('nxt').className='next-row on'}
+function showFb(type,ca,sh){const q=QS[cur],fb=document.getElementById('fb');if(type==='t'){fb.className='fb fb-er on';document.getElementById('fb-lbl').textContent='⏱ Tiempo agotado';document.getElementById('fb-ans').textContent='Respuesta: '+sh[ca];document.getElementById('fb-exp').textContent=q.e}else if(type==='ok'){const b=Math.round((tv/TMAX)*10);fb.className='fb fb-ok on';document.getElementById('fb-lbl').innerHTML=`✓ Correcto <span class="pts-pop">+${b} pts</span>`;document.getElementById('fb-ans').textContent='';document.getElementById('fb-exp').textContent=q.e}else{fb.className='fb fb-er on';document.getElementById('fb-lbl').textContent='✗ Incorrecto';document.getElementById('fb-ans').textContent='Correcta: '+sh[ca];document.getElementById('fb-exp').textContent=q.e}}
+function nextQ(){cur++;if(cur>=QS.length)showResults();else renderQ()}
+async function getScores(){try{const r=await fetch(`https://api.jsonbin.io/v3/b/${BIN}/latest`,{headers:{'X-Master-Key':KEY}});const d=await r.json();return d.record?.scores||[]}catch{return JSON.parse(localStorage.getItem('mbq')||'[]')}}
+async function putScores(s){try{await fetch(`https://api.jsonbin.io/v3/b/${BIN}`,{method:'PUT',headers:{'Content-Type':'application/json','X-Master-Key':KEY},body:JSON.stringify({scores:s})})}catch{}localStorage.setItem('mbq',JSON.stringify(s))}
+async function loadRanking(){document.getElementById('lb').innerHTML='<div class="lb-empty">Cargando...</div>';renderLb(await getScores())}
+function renderLb(scores){const lb=document.getElementById('lb');lb.innerHTML='';if(!scores.length){lb.innerHTML='<div class="lb-empty">¡Nadie ha jugado aún!</div>';return}[...scores].sort((a,b)=>b.score-a.score||a.avg-b.avg).slice(0,12).forEach((e,i)=>{const isMe=myE&&e.name===myE.name&&e.score===myE.score&&e.ts===myE.ts;const medals=['🥇','🥈','🥉'];const pc=i===0?'var(--w)':i===1?'#C0C0D8':i===2?'#CD7F32':'var(--mu)';const d=document.createElement('div');d.className='lb-row'+(isMe?' me':'')+(i===0?' first':'');d.innerHTML=`<span class="lb-pos" style="color:${pc}">${medals[i]||i+1}</span><span class="lb-name">${e.name}${isMe?'<span class="me-tag">TÚ</span>':''}</span><span class="lb-pts">${e.score}</span><span class="lb-avg">${e.avg}s</span>`;lb.appendChild(d)})}
+async function showResults(){clearInterval(ti);const avg=ts.length?Math.round(ts.reduce((a,b)=>a+b,0)/ts.length):0;document.getElementById('r-score').textContent=sc;document.getElementById('s-ok').textContent=ok;document.getElementById('s-er').textContent=er;document.getElementById('s-t').textContent=avg+'s';let icon='📚',nota='3.0',nc='var(--er)';if(sc>=90){icon='🏆';nota='5.0';nc='var(--ok)'}else if(sc>=80){icon='⭐';nota='4.5';nc='var(--c1)'}else if(sc>=70){icon='🎯';nota='4.0';nc='var(--w)'}else if(sc>=60){icon='💪';nota='3.5';nc='#FF9A3C'}document.getElementById('r-icon').textContent=icon;const nb=document.getElementById('r-nota');nb.textContent='Nota aprox. '+nota;nb.style.cssText+=`;background:${nc}18;border:1px solid ${nc}44;color:${nc}`;show('s-res');myE={name:pname,score:sc,right:ok,avg,ts:Date.now()};const scores=await getScores();scores.push(myE);await putScores(scores);renderLb(scores)}
+function playAgain(){cur=sc=ok=er=0;ts=[];myE=null;document.getElementById('pts-now').textContent='0';show('s-quiz');renderQ()}
+function goHome(){show('s-home')}
+</script>
+</body>
+  </html>
